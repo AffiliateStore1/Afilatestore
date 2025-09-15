@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Affiliate Store - User Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #f0f7f4;
+            color: #2c3e50;
+            overflow-x: hidden;
+        }
+        .bg-white-green {
+            background-color: #ffffff;
+        }
+        .text-green-theme {
+            color: #2ecc71;
+        }
+        .bg-green-theme {
+            background-color: #2ecc71;
+            color: white;
+        }
+        .hover-bg-green-darker:hover {
+            background-color: #27ae60;
+        }
+        .border-green-theme {
+            border-color: #2ecc71;
+        }
+        .focus-ring-green {
+            outline: none;
+            border-color: #2ecc71;
+            box-shadow: 0 0 0 0.2rem rgba(46, 204, 113, 0.25);
+        }
+        .shadow-3d {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1), 0 10px 20px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        }
+        .shadow-3d:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15), 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .scrolling-text {
+            white-space: nowrap;
+            overflow: hidden;
+            position: relative;
+            border-radius: 0.5rem;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        .scrolling-text span {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marquee 15s linear infinite;
+        }
+        @keyframes marquee {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+        #image-slider {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+        }
+        .slider-image {
+            min-width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+        .animated-fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chat-container {
+            height: 300px;
+        }
+        .message-bubble {
+            padding: 8px 12px;
+            border-radius: 12px;
+            max-width: 75%;
+            word-wrap: break-word;
+        }
+        .user-message {
+            background-color: #e0f2fe; /* blue-100 */
+            align-self: flex-end;
+        }
+        .admin-message {
+            background-color: #d1fae5; /* green-100 */
+            align-self: flex-start;
+        }
+    </style>
+</head>
+<body class="bg-f0f7f4 text-2c3e50">
+
+    <div id="message-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-50">
+        <div class="bg-white-green p-6 rounded-lg shadow-3d max-w-sm w-full mx-4 text-center animated-fade-in">
+            <h3 class="text-xl font-bold mb-4">Notification</h3>
+            <p id="modal-message" class="text-gray-700"></p>
+            <button onclick="hideModal()" class="mt-4 px-4 py-2 bg-green-theme text-white rounded-md hover-bg-green-darker focus:outline-none">OK</button>
+        </div>
+    </div>
+    
+    <div id="cart-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-2xl font-bold">Your Cart</h3>
+                <button onclick="hideCartModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div id="cart-items" class="space-y-4"></div>
+            <div class="border-t pt-4 mt-4">
+                <div class="flex justify-between items-center font-bold text-lg">
+                    <span>Total:</span>
+                    <span id="cart-total">₹0</span>
+                </div>
+                <button onclick="placeOrder()" class="mt-4 w-full bg-green-theme text-white py-3 rounded-md hover-bg-green-darker transition duration-300 shadow-md">Place Order</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="auth-page" class="flex flex-col items-center justify-center min-h-screen animated-fade-in p-4">
+        <div class="bg-white-green p-8 rounded-xl shadow-3d w-full max-w-md mb-6">
+            <h2 class="text-4xl font-bold mb-6 text-center text-green-theme">Affiliate Store</h2>
+            <div class="flex justify-center mb-4 space-x-2">
+                <button id="auth-tab-login" onclick="showLoginForm()" class="px-4 py-2 font-bold rounded-md bg-green-theme text-white">Login</button>
+                <button id="auth-tab-signup" onclick="showSignupForm()" class="px-4 py-2 font-bold rounded-md text-gray-600 hover:bg-gray-100">Sign Up</button>
+            </div>
+            <div id="login-form">
+                <h3 class="text-2xl font-bold mb-4 text-center">Login</h3>
+                <input type="text" id="login-username" placeholder="Username" class="w-full px-4 py-3 mb-4 rounded-md border border-gray-300 focus-ring-green">
+                <input type="password" id="login-password" placeholder="Password" class="w-full px-4 py-3 mb-6 rounded-md border border-gray-300 focus-ring-green">
+                <button onclick="handleLogin()" class="w-full bg-green-theme text-white font-bold py-3 rounded-md hover-bg-green-darker transition duration-300 shadow-md">Login</button>
+            </div>
+            <div id="signup-form" class="hidden">
+                <h3 class="text-2xl font-bold mb-4 text-center">Sign Up</h3>
+                <input type="text" id="signup-name" placeholder="Name" class="w-full px-4 py-3 mb-4 rounded-md border border-gray-300 focus-ring-green">
+                <input type="password" id="signup-password" placeholder="Password" class="w-full px-4 py-3 mb-4 rounded-md border border-gray-300 focus-ring-green">
+                <input type="text" id="signup-reffer-code" placeholder="Referral Code (Optional)" class="w-full px-4 py-3 mb-6 rounded-md border border-gray-300 focus-ring-green">
+                <button onclick="handleSignup()" class="w-full bg-green-theme text-white font-bold py-3 rounded-md hover-bg-green-darker transition duration-300 shadow-md">Sign Up</button>
+            </div>
+        </div>
+        
+        <!-- Public Product List for unauthenticated users -->
+        <div id="public-product-list" class="w-full max-w-md">
+            <h2 class="text-2xl font-bold mb-4 text-green-theme text-center">Browse Products</h2>
+            <div id="product-list" class="grid grid-cols-1 gap-6"></div>
+        </div>
+    </div>
+
+
+    <div id="dashboard-page" class="hidden">
+        <header class="bg-white-green shadow-3d rounded-b-xl py-4 px-6 flex items-center justify-between sticky top-0 z-10">
+            <h1 class="text-2xl font-bold text-green-theme">My Account</h1>
+            <div class="flex items-center space-x-4">
+                <div class="relative">
+                    <button onclick="showCartModal()" class="text-gray-600 hover:text-green-theme transition duration-300">
+                        <i class="fas fa-shopping-cart text-xl"></i>
+                        <span id="cart-count" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                    </button>
+                </div>
+                <button onclick="handleLogout()" class="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600">Logout</button>
+            </div>
+        </header>
+
+        <nav class="bg-white-green shadow-md rounded-b-xl p-4 flex justify-around sticky top-16 z-10">
+            <button onclick="showTab('home')" class="tab-button flex-1 text-center py-2 px-4 rounded-md font-bold text-green-theme border-b-2 border-green-theme">Home</button>
+            <button onclick="showTab('earning')" class="tab-button flex-1 text-center py-2 px-4 rounded-md font-bold text-gray-500 hover:text-green-theme">Earning</button>
+            <button onclick="showTab('videos')" class="tab-button flex-1 text-center py-2 px-4 rounded-md font-bold text-gray-500 hover:text-green-theme">Videos</button>
+            <button onclick="showTab('menu')" class="tab-button flex-1 text-center py-2 px-4 rounded-md font-bold text-gray-500 hover:text-green-theme">Menu</button>
+            <button onclick="showTab('profile')" class="tab-button flex-1 text-center py-2 px-4 rounded-md font-bold text-gray-500 hover:text-green-theme">Profile</button>
+        </nav>
+
+        <div class="p-4 animated-fade-in">
+            <div id="tab-home" class="tab-content">
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mb-6">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Image Sliders</h2>
+                    <div class="relative overflow-hidden rounded-xl">
+                        <div id="image-slider" class="flex"></div>
+                        <button onclick="moveSlider(-1)" class="absolute top-1/2 left-2 -translate-y-1/2 bg-black bg-opacity-50 text-white p-2 rounded-full hover:bg-opacity-75"><i class="fas fa-chevron-left"></i></button>
+                        <button onclick="moveSlider(1)" class="absolute top-1/2 right-2 -translate-y-1/2 bg-black bg-opacity-50 text-white p-2 rounded-full hover:bg-opacity-75"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+                
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mb-6">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Public Message</h2>
+                    <div class="scrolling-text bg-gray-100 p-2 text-gray-700">
+                        <span id="public-message-text"></span>
+                    </div>
+                </div>
+
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mb-6">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Product List</h2>
+                    <div id="dashboard-product-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
+            </div>
+
+            <div id="tab-earning" class="tab-content hidden">
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mb-6 flex flex-col sm:flex-row items-center justify-between">
+                    <h2 class="text-xl font-bold text-green-theme mb-2 sm:mb-0">Total Income: <span id="user-total-income">₹0</span></h2>
+                    <button onclick="showWithdrawModal()" class="bg-green-theme text-white px-4 py-2 rounded-md hover-bg-green-darker transition duration-300">Withdraw</button>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white-green p-4 rounded-xl shadow-3d text-center">
+                        <i class="fas fa-piggy-bank text-2xl text-green-theme mb-2"></i>
+                        <h3 class="font-bold">Self Income</h3>
+                        <p id="user-self-income">₹0</p>
+                    </div>
+                    <div class="bg-white-green p-4 rounded-xl shadow-3d text-center">
+                        <i class="fas fa-link text-2xl text-green-theme mb-2"></i>
+                        <h3 class="font-bold">Referral Income</h3>
+                        <p id="user-refer-income">₹0</p>
+                    </div>
+                    <div class="bg-white-green p-4 rounded-xl shadow-3d text-center">
+                        <i class="fas fa-sync-alt text-2xl text-green-theme mb-2"></i>
+                        <h3 class="font-bold">Repurchase Income</h3>
+                        <p id="user-team-repurchase-income">₹0</p>
+                    </div>
+                    <div class="bg-white-green p-4 rounded-xl shadow-3d text-center">
+                        <i class="fas fa-users text-2xl text-green-theme mb-2"></i>
+                        <h3 class="font-bold">Total Members</h3>
+                        <p id="total-members">0</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mb-6">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Share & Earn</h2>
+                    <div class="relative mb-4">
+                        <input type="text" id="referral-link-input" readonly class="w-full px-4 py-3 rounded-md border border-gray-300 bg-gray-100 pr-12 text-sm text-gray-700">
+                        <button onclick="copyReferralLink()" class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-green-theme transition duration-300">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                    <p class="text-center text-sm text-gray-600">अपना Referral Link शेयर करें और कमाएं!</p>
+                </div>
+
+                <div class="bg-white-green p-6 rounded-xl shadow-3d">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Income History</h2>
+                    <div id="income-history-list" class="space-y-4"></div>
+                </div>
+
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mt-6">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Withdrawal History</h2>
+                    <div id="withdrawal-history-list" class="space-y-4"></div>
+                </div>
+            </div>
+
+            <div id="tab-videos" class="tab-content hidden">
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mb-6">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Video Courses</h2>
+                    <div id="video-courses" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
+                
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mb-6">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Watch Videos</h2>
+                    <div id="video-links" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
+            </div>
+
+            <div id="tab-menu" class="tab-content hidden">
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mb-6">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">My Downline</h2>
+                    <div id="downline-list"></div>
+                </div>
+                
+                <div class="bg-white-green p-6 rounded-xl shadow-3d mb-6">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Chat with Admin</h2>
+                    <div id="chat-messages" class="flex flex-col chat-container overflow-y-auto mb-4 p-2 border border-gray-200 rounded-md"></div>
+                    <div class="flex">
+                        <input type="text" id="chat-input" placeholder="Type a message..." class="flex-grow px-4 py-2 rounded-l-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green">
+                        <button onclick="sendMessage()" class="bg-green-theme text-white px-4 py-2 rounded-r-md hover-bg-green-darker"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-profile" class="tab-content hidden">
+                <div class="bg-white-green p-6 rounded-xl shadow-3d">
+                    <h2 class="text-xl font-bold mb-4 text-green-theme">Profile Settings</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="profile-mobile" class="block text-sm font-medium text-gray-700">Mobile Number</label>
+                            <input type="tel" id="profile-mobile" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus-ring-green">
+                        </div>
+                        <div>
+                            <label for="profile-address" class="block text-sm font-medium text-gray-700">Address</label>
+                            <textarea id="profile-address" rows="3" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus-ring-green"></textarea>
+                        </div>
+                        <div>
+                            <label for="profile-password" class="block text-sm font-medium text-gray-700">New Password</label>
+                            <input type="password" id="profile-password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus-ring-green">
+                        </div>
+                        <button onclick="saveProfile()" class="w-full bg-green-theme text-white font-bold py-2 rounded-md hover-bg-green-darker transition duration-300 shadow-md">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="withdraw-modal" class="modal-overlay">
+            <div class="modal-content text-center">
+                <h3 class="text-xl font-bold mb-4">Withdrawal Request</h3>
+                <p class="text-lg mb-4">Available Balance: <span id="available-balance" class="font-bold text-green-theme">₹0</span></p>
+                <input type="number" id="withdraw-amount" placeholder="Enter Amount" class="w-full px-4 py-2 mb-4 rounded-md border border-gray-300 focus-ring-green">
+                <button onclick="requestWithdrawal()" class="w-full bg-green-theme text-white font-bold py-2 rounded-md hover-bg-green-darker transition duration-300">Submit Request</button>
+                <button onclick="hideWithdrawModal()" class="mt-4 w-full bg-gray-300 text-gray-800 font-bold py-2 rounded-md hover:bg-gray-400 transition duration-300">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB2VPjOpN7UGjwC5MfpeQE_5jau4hnY2xU",
+            authDomain: "video-46de8.firebaseapp.com",
+            databaseURL: "https://video-46de8-default-rtdb.firebaseio.com",
+            projectId: "video-46de8",
+            storageBucket: "video-46de8.firebasestorage.app",
+            messagingSenderId: "363460455183",
+            appId: "1:363460455183:web:ad5b95410d7f1a3d836c7a"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const usersRef = database.ref('users');
+        const productsRef = database.ref('products');
+        const ordersRef = database.ref('orders');
+        const withdrawalsRef = database.ref('withdrawals');
+        const messagesRef = database.ref('messages');
+        const publicMessageRef = database.ref('publicMessage');
+        const videoCourseRef = database.ref('videoCourses');
+        const videoLinksRef = database.ref('videoLinks');
+        const slidersRef = database.ref('sliders');
+
+        let currentUser = null;
+        let users = {};
+        let currentSlide = 0;
+        let sliderImages = [];
+        let products = {};
+        let tempCart = {}; // New temporary cart for unauthenticated users
+
+        const authPage = document.getElementById('auth-page');
+        const dashboardPage = document.getElementById('dashboard-page');
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const messageModal = document.getElementById('message-modal');
+        const modalMessage = document.getElementById('modal-message');
+        const withdrawModal = document.getElementById('withdraw-modal');
+        const chatMessages = document.getElementById('chat-messages');
+        const cartModal = document.getElementById('cart-modal');
+        const signupReferralInput = document.getElementById('signup-reffer-code');
+        const authTabLogin = document.getElementById('auth-tab-login');
+        const authTabSignup = document.getElementById('auth-tab-signup');
+        const productListAuthDiv = document.getElementById('product-list');
+        const productListDashDiv = document.getElementById('dashboard-product-list');
+        const referralLinkInput = document.getElementById('referral-link-input');
+
+        function showModal(message) {
+            modalMessage.textContent = message;
+            messageModal.classList.remove('hidden');
+            messageModal.classList.add('flex');
+        }
+
+        function hideModal() {
+            messageModal.classList.add('hidden');
+            messageModal.classList.remove('flex');
+        }
+
+        function showWithdrawModal() {
+            if (currentUser) {
+                // Sahi hisab dikhane ke liye self, referral aur repurchase income ko jodein
+                const totalIncome = (currentUser.totalIncome || 0); // Already calculated by the server, or updated here
+                document.getElementById('available-balance').textContent = `₹${totalIncome.toFixed(2)}`;
+            }
+            withdrawModal.style.display = 'flex';
+        }
+
+        function hideWithdrawModal() {
+            withdrawModal.style.display = 'none';
+        }
+        
+        function showCartModal() {
+            cartModal.style.display = 'flex';
+            renderCart();
+        }
+        
+        function hideCartModal() {
+            cartModal.style.display = 'none';
+        }
+
+        function showLoginForm() {
+            loginForm.classList.remove('hidden');
+            signupForm.classList.add('hidden');
+            authTabLogin.classList.add('bg-green-theme', 'text-white');
+            authTabLogin.classList.remove('text-gray-600', 'hover:bg-gray-100');
+            authTabSignup.classList.remove('bg-green-theme', 'text-white');
+            authTabSignup.classList.add('text-gray-600', 'hover:bg-gray-100');
+        }
+
+        function showSignupForm() {
+            signupForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+            authTabSignup.classList.add('bg-green-theme', 'text-white');
+            authTabSignup.classList.remove('text-gray-600', 'hover:bg-gray-100');
+            authTabLogin.classList.remove('bg-green-theme', 'text-white');
+            authTabLogin.classList.add('text-gray-600', 'hover:bg-gray-100');
+        }
+        
+        function showTab(tabName) {
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.add('hidden'));
+
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(button => {
+                button.classList.remove('text-green-theme', 'border-b-2', 'border-green-theme');
+                button.classList.add('text-gray-500', 'hover:text-green-theme');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const selectedButton = document.querySelector(`.tab-button[onclick="showTab('${tabName}')"]`);
+            selectedButton.classList.remove('text-gray-500', 'hover:text-green-theme');
+            selectedButton.classList.add('text-green-theme', 'border-b-2', 'border-green-theme');
+        }
+        
+        async function saveProfile() {
+            if (!currentUser) {
+                showModal("Please log in to update your profile.");
+                return;
+            }
+
+            const newMobile = document.getElementById('profile-mobile').value;
+            const newAddress = document.getElementById('profile-address').value;
+            const newPassword = document.getElementById('profile-password').value;
+
+            const updates = {};
+            if (newMobile) {
+                updates.mobile = newMobile;
+            }
+            if (newAddress) {
+                updates.address = newAddress;
+            }
+            if (newPassword) {
+                updates.password = newPassword;
+            }
+            
+            if (Object.keys(updates).length > 0) {
+                const userRef = usersRef.child(currentUser.username);
+                await userRef.update(updates);
+                showModal("Profile updated successfully!");
+                document.getElementById('profile-password').value = '';
+            } else {
+                showModal("No changes to save.");
+            }
+        }
+
+
+        async function handleLogin() {
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
+            if (!username || !password) {
+                showModal('Please enter username and password.');
+                return;
+            }
+            
+            const userSnapshot = await usersRef.child(username).once('value');
+            if (userSnapshot.exists() && userSnapshot.val().password === password) {
+                currentUser = userSnapshot.val();
+                currentUser.username = username;
+                showDashboard();
+            } else {
+                showModal('Invalid username or password.');
+            }
+        }
+        
+        async function handleSignup() {
+            const name = document.getElementById('signup-name').value;
+            const password = document.getElementById('signup-password').value;
+            const referralCode = document.getElementById('signup-reffer-code').value.trim().toLowerCase();
+
+            if (!name || !password) {
+                showModal('Please enter name and password.');
+                return;
+            }
+
+            const username = name.replace(/\s/g, '').toLowerCase();
+            const userRef = usersRef.child(username);
+            const snapshot = await userRef.once('value');
+            if (snapshot.exists()) {
+                showModal('Username already exists!');
+                return;
+            }
+
+            const userData = {
+                name: name,
+                password: password,
+                referralCode: username,
+                totalIncome: 0,
+                referIncome: 0,
+                selfIncome: 0,
+                teamRepurchaseIncome: 0,
+                status: 'active', // AUTO ACTIVATE NEW USER
+                joined: new Date().toISOString(),
+                downline: {},
+                incomeHistory: [],
+                withdrawalHistory: [],
+                cart: tempCart // Assign temporary cart to the new user
+            };
+            
+            if (referralCode) {
+                const referrerRef = usersRef.child(referralCode);
+                const referrerSnapshot = await referrerRef.once('value');
+                if (referrerSnapshot.exists()) {
+                    userData.referrer = referralCode;
+                    const downlineRef = referrerRef.child('downline');
+                    await downlineRef.child(username).set(true);
+                } else {
+                    showModal('Referral code not found, but your account will be created.');
+                }
+            }
+            
+            await userRef.set(userData);
+            showModal('Sign up successful! Your account is now active.');
+            tempCart = {}; // Clear temporary cart after signup
+            showLoginForm();
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            showAuthPage();
+        }
+
+        function showAuthPage() {
+            authPage.classList.remove('hidden');
+            dashboardPage.classList.add('hidden');
+            renderProducts(); // Render products on auth page
+        }
+        
+        function showDashboard() {
+            authPage.classList.add('hidden');
+            dashboardPage.classList.remove('hidden');
+            
+            const username = currentUser.username;
+            
+            usersRef.child(username).on('value', (snapshot) => {
+                const user = snapshot.val();
+                if (user) {
+                    currentUser = user;
+                    currentUser.username = username;
+                    renderUserInfo();
+                    renderIncomeHistory();
+                    renderWithdrawalHistory();
+                    renderCart();
+                    document.getElementById('profile-mobile').value = currentUser.mobile || '';
+                    document.getElementById('profile-address').value = currentUser.address || '';
+                    referralLinkInput.value = `${window.location.protocol}//${window.location.host}${window.location.pathname}?ref=${currentUser.referralCode}`;
+                } else {
+                    handleLogout();
+                }
+            });
+
+            messagesRef.child(username).on('value', renderChat);
+            productsRef.on('value', renderProducts);
+            videoCourseRef.on('value', renderVideoCourses);
+            videoLinksRef.on('value', renderVideos);
+            publicMessageRef.on('value', renderPublicMessage);
+            updateTotalMembersCount();
+            loadSliderImages();
+            renderDownline();
+            showTab('home');
+        }
+
+        function renderUserInfo() {
+            // Total income ko teeno income ko jodkar dikhayein
+            const totalIncome = (currentUser.totalIncome || 0);
+            document.getElementById('user-total-income').textContent = `₹${totalIncome.toFixed(2)}`;
+            document.getElementById('user-self-income').textContent = `₹${(currentUser.selfIncome || 0).toFixed(2)}`;
+            document.getElementById('user-refer-income').textContent = `₹${(currentUser.referIncome || 0).toFixed(2)}`;
+            document.getElementById('user-team-repurchase-income').textContent = `₹${(currentUser.teamRepurchaseIncome || 0).toFixed(2)}`;
+        }
+        
+        function renderIncomeHistory() {
+            const historyList = document.getElementById('income-history-list');
+            historyList.innerHTML = '';
+            const history = currentUser.incomeHistory || [];
+            if (history.length === 0) {
+                historyList.innerHTML = '<p class="text-center text-gray-500">No income history yet.</p>';
+            } else {
+                history.reverse().forEach((entry, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-gray-100 p-3 rounded-lg flex justify-between items-center';
+                    item.innerHTML = `
+                        <div>
+                            <p class="font-bold text-sm">${entry.description}</p>
+                            <p class="text-xs text-gray-500">${new Date(entry.date).toLocaleDateString()}</p>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-green-theme font-bold">₹${entry.amount.toFixed(2)}</span>
+                            <button onclick="deleteIncomeHistory(${index})" class="ml-4 text-red-500 hover:text-red-700">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    `;
+                    historyList.appendChild(item);
+                });
+            }
+        }
+
+        async function deleteIncomeHistory(index) {
+            if (!currentUser) return;
+            const history = currentUser.incomeHistory || [];
+            const reversedIndex = history.length - 1 - index;
+            if (reversedIndex >= 0) {
+                history.splice(reversedIndex, 1);
+                await usersRef.child(currentUser.username).update({ incomeHistory: history });
+                showModal("Income history item deleted.");
+            }
+        }
+        
+        function renderWithdrawalHistory() {
+            const historyList = document.getElementById('withdrawal-history-list');
+            historyList.innerHTML = '';
+            const history = currentUser.withdrawalHistory || [];
+            if (history.length === 0) {
+                historyList.innerHTML = '<p class="text-center text-gray-500">No withdrawal history yet.</p>';
+            } else {
+                history.reverse().forEach((entry, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-gray-100 p-3 rounded-lg flex justify-between items-center';
+                    item.innerHTML = `
+                        <div>
+                            <p class="font-bold text-sm">Withdrawal Request</p>
+                            <p class="text-xs text-gray-500">${new Date(entry.date).toLocaleDateString()}</p>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="font-bold text-lg">₹${entry.amount.toFixed(2)}</span>
+                            <span class="text-xs ml-2 rounded-full px-2 py-1 ${entry.status === 'pending' ? 'bg-yellow-200 text-yellow-800' : 'bg-green-200 text-green-800'}">${entry.status}</span>
+                            <button onclick="deleteWithdrawalHistory(${index})" class="ml-4 text-red-500 hover:text-red-700">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    `;
+                    historyList.appendChild(item);
+                });
+            }
+        }
+
+        async function deleteWithdrawalHistory(index) {
+            if (!currentUser) return;
+            const history = currentUser.withdrawalHistory || [];
+            const reversedIndex = history.length - 1 - index;
+            if (reversedIndex >= 0) {
+                history.splice(reversedIndex, 1);
+                await usersRef.child(currentUser.username).update({ withdrawalHistory: history });
+                showModal("Withdrawal history item deleted.");
+            }
+        }
+
+        async function renderDownline() {
+            const downlineList = document.getElementById('downline-list');
+            downlineList.innerHTML = '';
+            
+            const allDownlineUsers = await fetchAllDownline(currentUser.username);
+            
+            if (allDownlineUsers.length === 0) {
+                downlineList.innerHTML = '<p class="text-center text-gray-500">No downline members yet.</p>';
+                return;
+            }
+
+            allDownlineUsers.forEach((user, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white p-4 rounded-xl shadow-3d card-downline mb-4';
+                card.innerHTML = `
+                    <h4 class="font-bold text-lg text-green-theme">${user.name}</h4>
+                    <p class="text-sm">Username: ${user.username}</p>
+                    <p class="text-sm">Level: ${user.level}</p>
+                    <p class="text-sm">Status: <span class="font-bold text-${user.status === 'active' ? 'green-500' : 'yellow-500'}">${user.status}</span></p>
+                `;
+                downlineList.appendChild(card);
+            });
+        }
+        
+        async function fetchAllDownline(username, level = 1, allUsers = []) {
+            const userSnapshot = await usersRef.child(username).once('value');
+            const user = userSnapshot.val();
+            if (!user || !user.downline) {
+                return allUsers;
+            }
+            
+            const downlineUsernames = Object.keys(user.downline);
+            
+            for (const downlineUsername of downlineUsernames) {
+                const downlineSnapshot = await usersRef.child(downlineUsername).once('value');
+                const downlineUser = downlineSnapshot.val();
+                if (downlineUser) {
+                    downlineUser.username = downlineUsername;
+                    downlineUser.level = level;
+                    allUsers.push(downlineUser);
+                    await fetchAllDownline(downlineUsername, level + 1, allUsers);
+                }
+            }
+            return allUsers;
+        }
+
+        function renderCart() {
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartTotalSpan = document.getElementById('cart-total');
+            const cartCountSpan = document.getElementById('cart-count');
+            cartItemsContainer.innerHTML = '';
+            let total = 0;
+            let count = 0;
+            
+            const cart = currentUser ? currentUser.cart || {} : tempCart;
+            const itemKeys = Object.keys(cart);
+            
+            if (itemKeys.length === 0) {
+                cartItemsContainer.innerHTML = '<p class="text-center text-gray-500">Your cart is empty.</p>';
+            } else {
+                itemKeys.forEach(productId => {
+                    const item = cart[productId];
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex items-center justify-between bg-gray-100 p-3 rounded-lg';
+                    itemElement.innerHTML = `
+                        <div>
+                            <h4 class="font-bold text-md">${item.name}</h4>
+                            <p class="text-sm text-gray-500">₹${item.price} x ${item.quantity}</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="changeQuantity('${productId}', -1)" class="bg-gray-300 text-gray-800 w-8 h-8 rounded-full hover:bg-gray-400">-</button>
+                            <span class="font-bold">${item.quantity}</span>
+                            <button onclick="changeQuantity('${productId}', 1)" class="bg-green-theme text-white w-8 h-8 rounded-full hover-bg-green-darker">+</button>
+                        </div>
+                    `;
+                    cartItemsContainer.appendChild(itemElement);
+                    total += item.price * item.quantity;
+                    count += item.quantity;
+                });
+            }
+            cartTotalSpan.textContent = `₹${total}`;
+            cartCountSpan.textContent = count;
+        }
+        
+        async function changeQuantity(productId, change) {
+            const cart = currentUser ? currentUser.cart : tempCart;
+            if (cart[productId]) {
+                const newQuantity = cart[productId].quantity + change;
+                if (newQuantity <= 0) {
+                    if (currentUser) {
+                        await usersRef.child(currentUser.username).child('cart').child(productId).remove();
+                    } else {
+                        delete tempCart[productId];
+                        renderCart(); // Re-render if temp cart
+                    }
+                } else {
+                    if (currentUser) {
+                        await usersRef.child(currentUser.username).child('cart').child(productId).update({ quantity: newQuantity });
+                    } else {
+                        tempCart[productId].quantity = newQuantity;
+                        renderCart(); // Re-render if temp cart
+                    }
+                }
+            }
+        }
+        
+        async function placeOrder() {
+            if (!currentUser) {
+                showModal("Please sign up to place your order.");
+                showSignupForm();
+                return;
+            }
+            
+            const cart = currentUser.cart;
+            if (!cart || Object.keys(cart).length === 0) {
+                showModal('Your cart is empty.');
+                return;
+            }
+            
+            const orderRef = ordersRef.push();
+            const orderData = {
+                username: currentUser.username,
+                items: cart,
+                totalAmount: Object.values(cart).reduce((sum, item) => sum + (item.price * item.quantity), 0),
+                status: 'pending',
+                date: new Date().toISOString()
+            };
+            
+            await orderRef.set(orderData);
+            await usersRef.child(currentUser.username).child('cart').remove();
+            
+            showModal('Order placed successfully! Please wait for admin approval.');
+            hideCartModal();
+        }
+
+        async function requestWithdrawal() {
+            const amount = parseFloat(document.getElementById('withdraw-amount').value);
+            const minimumWithdrawal = 50; // Set the minimum withdrawal amount
+            
+            const totalIncome = (currentUser.totalIncome || 0);
+
+            if (isNaN(amount) || amount <= 0) {
+                showModal('Please enter a valid amount.');
+                return;
+            }
+
+            if (amount < minimumWithdrawal) {
+                showModal(`Minimum withdrawal amount is ₹${minimumWithdrawal}.`);
+                return;
+            }
+
+            if (amount > totalIncome) {
+                showModal('Insufficient balance. You cannot withdraw more than you have.');
+                return;
+            }
+            
+            const withdrawalRequest = {
+                username: currentUser.username,
+                amount: amount,
+                date: new Date().toISOString(),
+                status: 'pending'
+            };
+
+            const userRef = usersRef.child(currentUser.username);
+            const newTotalIncome = totalIncome - amount;
+
+            // Total Income se amount turant kam karein, lekin minus mein nahi jayega
+            await userRef.update({ totalIncome: newTotalIncome });
+
+            // Withdrawal request ko user ki history mein add karein
+            const userWithdrawalHistoryRef = userRef.child('withdrawalHistory');
+            const historySnapshot = await userWithdrawalHistoryRef.once('value');
+            const history = historySnapshot.val() || [];
+            history.push(withdrawalRequest);
+            await userWithdrawalHistoryRef.set(history);
+
+            hideWithdrawModal();
+            showModal('Withdrawal request submitted successfully.');
+        }
+        
+        function renderProducts(snapshot) {
+            products = snapshot.val() || {};
+            
+            productListAuthDiv.innerHTML = '';
+            productListDashDiv.innerHTML = '';
+
+            const renderProductCard = (id, product) => {
+                const productCard = document.createElement('div');
+                productCard.className = 'bg-white p-6 rounded-xl shadow-3d';
+                productCard.innerHTML = `
+                    <img src="${product.image1}" alt="${product.title}" class="w-full h-32 object-cover rounded-md mb-4">
+                    <h3 class="font-bold text-lg mb-1">${product.title}</h3>
+                    <p class="text-sm text-gray-600 mb-2">${product.description.substring(0, 50)}...</p>
+                    <div class="flex items-center mb-2">
+                        <span class="text-xl font-bold text-green-theme">₹${product.price}</span>
+                        <span class="text-sm text-gray-400 line-through ml-2">₹${product.mrp}</span>
+                    </div>
+                    <p class="text-xs text-red-500 font-bold mb-4">Income on purchase: ₹${product.offer || 0}</p>
+                    <button onclick="addToCart('${id}')" class="w-full bg-green-theme text-white py-2 rounded-md hover-bg-green-darker transition duration-300">Add to Cart</button>
+                `;
+                return productCard;
+            };
+
+            for (let id in products) {
+                // Render for both pages
+                const authProductCard = renderProductCard(id, products[id]);
+                const dashProductCard = renderProductCard(id, products[id]);
+                
+                productListAuthDiv.appendChild(authProductCard);
+                productListDashDiv.appendChild(dashProductCard);
+            }
+        }
+        
+        async function addToCart(productId) {
+            const product = products[productId];
+            if (!product) return;
+            
+            const item = {
+                id: productId,
+                name: product.title,
+                price: product.price,
+                income: product.offer,
+                quantity: 1
+            };
+            
+            if (currentUser) {
+                if (currentUser.status !== 'active') {
+                    showModal('Your account is not active. Please wait for admin approval before ordering.');
+                    return;
+                }
+                const cartRef = usersRef.child(currentUser.username).child('cart').child(productId);
+                const snapshot = await cartRef.once('value');
+                
+                if (snapshot.exists()) {
+                    const currentItem = snapshot.val();
+                    await cartRef.update({ quantity: currentItem.quantity + 1 });
+                } else {
+                    await cartRef.set(item);
+                }
+                showModal(`${product.title} added to cart!`);
+            } else { // Handle temporary cart for unauthenticated users
+                if (tempCart[productId]) {
+                    tempCart[productId].quantity++;
+                } else {
+                    tempCart[productId] = item;
+                }
+                showModal(`${product.title} added to cart! Please sign up to place your order.`);
+            }
+        }
+        
+        function renderVideoCourses(snapshot) {
+            const courses = snapshot.val() || {};
+            const coursesDiv = document.getElementById('video-courses');
+            coursesDiv.innerHTML = '';
+            for (let id in courses) {
+                const course = courses[id];
+                const courseCard = document.createElement('div');
+                courseCard.className = 'bg-white p-6 rounded-xl shadow-3d';
+                courseCard.innerHTML = `
+                    <h3 class="font-bold text-lg mb-2">${course.name}</h3>
+                    <a href="${course.url}" target="_blank" class="text-green-theme hover:underline">Watch Course</a>
+                `;
+                coursesDiv.appendChild(courseCard);
+            }
+        }
+        
+        function renderVideos(snapshot) {
+            const videos = snapshot.val() || {};
+            const videosDiv = document.getElementById('video-links');
+            videosDiv.innerHTML = '';
+            for (let id in videos) {
+                const video = videos[id];
+                const videoCard = document.createElement('div');
+                videoCard.className = 'bg-white p-6 rounded-xl shadow-3d';
+                videoCard.innerHTML = `
+                    <h3 class="font-bold text-lg mb-2">${video.name}</h3>
+                    <a href="${video.url}" target="_blank" class="text-green-theme hover:underline">Watch Video</a>
+                `;
+                videosDiv.appendChild(videoCard);
+            }
+        }
+        
+        function renderChat(snapshot) {
+            const messages = snapshot.val() || [];
+            chatMessages.innerHTML = '';
+            messages.forEach(msg => {
+                const messageBubble = document.createElement('div');
+                messageBubble.className = `p-3 my-1 rounded-xl max-w-xs ${msg.sender === currentUser.username ? 'bg-blue-100 self-end' : 'bg-green-100 self-start'}`;
+                messageBubble.innerHTML = `<p class="text-sm text-gray-800">${msg.text}</p>`;
+                chatMessages.appendChild(messageBubble);
+            });
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const messageText = document.getElementById('chat-input').value.trim();
+            if (messageText === '') return;
+            
+            const userMessagesRef = messagesRef.child(currentUser.username);
+            const messagesSnapshot = await userMessagesRef.once('value');
+            const messages = messagesSnapshot.val() || [];
+            
+            messages.push({
+                sender: currentUser.username,
+                text: messageText,
+                timestamp: new Date().toISOString()
+            });
+            
+            await userMessagesRef.set(messages);
+            document.getElementById('chat-input').value = '';
+        }
+        
+        function renderPublicMessage(snapshot) {
+            const message = snapshot.val();
+            if (message && message.text) {
+                document.getElementById('public-message-text').textContent = message.text;
+            }
+        }
+        
+        function updateTotalMembersCount() {
+            usersRef.once('value', (snapshot) => {
+                const allUsers = snapshot.val() || {};
+                const totalCount = Object.keys(allUsers).length;
+                document.getElementById('total-members').textContent = totalCount;
+            });
+        }
+        
+        function loadSliderImages() {
+            slidersRef.once('value', (snapshot) => {
+                const sliders = snapshot.val();
+                const sliderContainer = document.getElementById('image-slider');
+                sliderContainer.innerHTML = '';
+                sliderImages = [];
+                if (sliders) {
+                    Object.values(sliders).forEach(slider => {
+                        const img = document.createElement('img');
+                        img.src = slider.url;
+                        img.className = "slider-image rounded-xl";
+                        img.alt = "Slider Image";
+                        sliderContainer.appendChild(img);
+                        sliderImages.push(img);
+                    });
+                    updateSlider();
+                    if (sliderImages.length > 1) {
+                        startAutoSlide();
+                    }
+                }
+            });
+        }
+        
+        function updateSlider() {
+            const sliderContainer = document.getElementById('image-slider');
+            if (!sliderContainer || sliderImages.length === 0) return;
+            const slideWidth = sliderContainer.offsetWidth;
+            sliderContainer.style.transform = `translateX(${-currentSlide * slideWidth}px)`;
+        }
+
+        function moveSlider(direction) {
+            const totalSlides = sliderImages.length;
+            if (totalSlides === 0) return;
+            currentSlide = (currentSlide + direction + totalSlides) % totalSlides;
+            updateSlider();
+        }
+
+        let autoSlideInterval;
+        function startAutoSlide() {
+            stopAutoSlide();
+            autoSlideInterval = setInterval(() => {
+                moveSlider(1);
+            }, 5000);
+        }
+        
+        function stopAutoSlide() {
+            clearInterval(autoSlideInterval);
+        }
+        
+        function copyReferralLink() {
+            referralLinkInput.select();
+            document.execCommand('copy');
+            showModal("Referral Link copied!");
+        }
+
+        window.addEventListener('resize', updateSlider);
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const refCode = urlParams.get('ref');
+            if (refCode) {
+                showSignupForm();
+                signupReferralInput.value = refCode;
+            } else {
+                showLoginForm();
+            }
+            productsRef.on('value', renderProducts);
+        });
+    </script>
+</body>
+</html>
